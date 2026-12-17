@@ -61,6 +61,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .list_contexts(nlu::ListContextsRequest {
             session_id: env::var("ONDEWO_NLU_SESSION_ID")?,
             page_token: String::new(),
+            ..Default::default()
         })
         .await?
         .into_inner();

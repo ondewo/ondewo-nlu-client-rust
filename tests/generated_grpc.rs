@@ -85,6 +85,7 @@ impl Contexts for FakeContexts {
                 ..Default::default()
             }],
             next_page_token: "current_index-1--page_size-20".to_string(),
+            ..Default::default()
         }))
     }
 
@@ -185,6 +186,7 @@ async fn a_unary_call_round_trips_through_the_generated_client_and_server() {
         .list_contexts(nlu::ListContextsRequest {
             session_id: "projects/p/agent/sessions/s".to_string(),
             page_token: String::new(),
+            ..Default::default()
         })
         .await
         .expect("ListContexts must succeed")
@@ -214,6 +216,7 @@ async fn an_explicit_presence_field_survives_a_real_grpc_hop() {
                 lifespan_time: Some(0.0),
                 ..Default::default()
             }),
+            ..Default::default()
         })
         .await
         .expect("CreateContext must succeed")
@@ -236,6 +239,7 @@ async fn a_server_error_reaches_the_client_as_its_status() {
     let error = client
         .get_context(nlu::GetContextRequest {
             name: MISSING_CONTEXT.to_string(),
+            ..Default::default()
         })
         .await
         .expect_err("GetContext must report the missing context");
@@ -259,6 +263,7 @@ async fn every_declared_service_method_exists_and_is_routable() {
     client
         .get_context(nlu::GetContextRequest {
             name: "ctx".to_string(),
+            ..Default::default()
         })
         .await
         .expect("GetContext");
@@ -266,6 +271,7 @@ async fn every_declared_service_method_exists_and_is_routable() {
         .create_context(nlu::CreateContextRequest {
             session_id: "s".to_string(),
             context: Some(nlu::Context::default()),
+            ..Default::default()
         })
         .await
         .expect("CreateContext");
@@ -273,18 +279,21 @@ async fn every_declared_service_method_exists_and_is_routable() {
         .update_context(nlu::UpdateContextRequest {
             context: Some(nlu::Context::default()),
             update_mask: None,
+            ..Default::default()
         })
         .await
         .expect("UpdateContext");
     client
         .delete_context(nlu::DeleteContextRequest {
             name: "ctx".to_string(),
+            ..Default::default()
         })
         .await
         .expect("DeleteContext");
     client
         .delete_all_contexts(nlu::DeleteAllContextsRequest {
             session_id: "s".to_string(),
+            ..Default::default()
         })
         .await
         .expect("DeleteAllContexts");
@@ -304,6 +313,7 @@ async fn the_bearer_interceptor_reaches_the_server() {
     client
         .delete_all_contexts(nlu::DeleteAllContextsRequest {
             session_id: "s".to_string(),
+            ..Default::default()
         })
         .await
         .expect("DeleteAllContexts");
@@ -327,6 +337,7 @@ async fn a_client_without_an_interceptor_sends_no_credentials() {
     client
         .delete_all_contexts(nlu::DeleteAllContextsRequest {
             session_id: "s".to_string(),
+            ..Default::default()
         })
         .await
         .expect("DeleteAllContexts");
@@ -346,6 +357,7 @@ async fn a_call_to_an_unreachable_target_fails_as_a_status() {
     let error = client
         .get_context(nlu::GetContextRequest {
             name: "ctx".to_string(),
+            ..Default::default()
         })
         .await
         .expect_err("nothing listens on port 1");

@@ -144,6 +144,7 @@ fn an_explicit_presence_field_distinguishes_unset_from_zero() {
 fn decoding_skips_an_unknown_field() {
     let mut bytes = nlu::GetContextRequest {
         name: "ctx".to_string(),
+        ..Default::default()
     }
     .encode_to_vec();
     // tag 999, wire type 0 (varint), value 1
@@ -225,6 +226,7 @@ fn a_nested_and_repeated_message_round_trips() {
             },
         ],
         next_page_token: "current_index-1--page_size-20".to_string(),
+        ..Default::default()
     };
 
     let parsed = nlu::ListContextsResponse::decode(response.encode_to_vec().as_slice()).unwrap();
@@ -243,6 +245,7 @@ fn messages_of_every_generated_package_are_reachable() {
         text: Some(nlu::TextInput {
             text: "where is the exit?".to_string(),
             language_code: "en".to_string(),
+            ..Default::default()
         }),
         max_num_answers: 3,
         threshold_overall: 0.75,

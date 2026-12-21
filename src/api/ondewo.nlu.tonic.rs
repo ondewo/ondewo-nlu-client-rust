@@ -16681,6 +16681,59 @@ pub mod sessions_client {
                 .insert(GrpcMethod::new("ondewo.nlu.Sessions", "ListAudioFiles"));
             self.inner.unary(req, path, codec).await
         }
+        pub async fn list_llm_agent_team_runs(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListLlmAgentTeamRunsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListLlmAgentTeamRunsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/ondewo.nlu.Sessions/ListLlmAgentTeamRuns",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("ondewo.nlu.Sessions", "ListLlmAgentTeamRuns"));
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_llm_agent_team_config_snapshot(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetLlmAgentTeamConfigSnapshotRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LlmAgentTeamConfigSnapshot>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "ondewo.nlu.Sessions",
+                        "GetLlmAgentTeamConfigSnapshot",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -17016,6 +17069,20 @@ pub mod sessions_server {
             request: tonic::Request<super::ListAudioFilesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListAudioFilesResponse>,
+            tonic::Status,
+        >;
+        async fn list_llm_agent_team_runs(
+            &self,
+            request: tonic::Request<super::ListLlmAgentTeamRunsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListLlmAgentTeamRunsResponse>,
+            tonic::Status,
+        >;
+        async fn get_llm_agent_team_config_snapshot(
+            &self,
+            request: tonic::Request<super::GetLlmAgentTeamConfigSnapshotRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LlmAgentTeamConfigSnapshot>,
             tonic::Status,
         >;
     }
@@ -19611,6 +19678,104 @@ pub mod sessions_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListAudioFilesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/ondewo.nlu.Sessions/ListLlmAgentTeamRuns" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListLlmAgentTeamRunsSvc<T: Sessions>(pub Arc<T>);
+                    impl<
+                        T: Sessions,
+                    > tonic::server::UnaryService<super::ListLlmAgentTeamRunsRequest>
+                    for ListLlmAgentTeamRunsSvc<T> {
+                        type Response = super::ListLlmAgentTeamRunsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListLlmAgentTeamRunsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Sessions>::list_llm_agent_team_runs(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListLlmAgentTeamRunsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/ondewo.nlu.Sessions/GetLlmAgentTeamConfigSnapshot" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetLlmAgentTeamConfigSnapshotSvc<T: Sessions>(pub Arc<T>);
+                    impl<
+                        T: Sessions,
+                    > tonic::server::UnaryService<
+                        super::GetLlmAgentTeamConfigSnapshotRequest,
+                    > for GetLlmAgentTeamConfigSnapshotSvc<T> {
+                        type Response = super::LlmAgentTeamConfigSnapshot;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::GetLlmAgentTeamConfigSnapshotRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Sessions>::get_llm_agent_team_config_snapshot(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetLlmAgentTeamConfigSnapshotSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

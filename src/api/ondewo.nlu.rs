@@ -10737,6 +10737,11 @@ pub struct LlmTelemetryReport {
     /// distinct base URL in scope.
     #[prost(message, repeated, tag="21")]
     pub base_urls_used: ::prost::alloc::vec::Vec<LlmBaseUrlUsage>,
+    /// The AI Team node events of the turn, as the streaming DetectIntent reported them live (<code>LlmAgentNodeEvent</code>):
+    /// a started and a completed or failed event per node run, nested nodes included. Kept with the turn's report so a
+    /// client can replay the turn on the AI Team graph after the stream has ended. Empty for a turn no AI Team answered.
+    #[prost(message, repeated, tag="22")]
+    pub llm_agent_node_events: ::prost::alloc::vec::Vec<LlmAgentNodeEvent>,
 }
 /// Per-category native-safety aggregate across the LLM calls in scope.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -13614,6 +13619,139 @@ pub struct GetAudioFileOfSessionRequest {
     #[prost(message, optional, tag="4")]
     pub field_mask: ::core::option::Option<::prost_types::FieldMask>,
 }
+/// One run of an LLM agent team (AI Team): one turn of a session that the team answered. Written by the server when the turn's session step is stored, or on its own for a turn that raised an error before its step was stored, and deleted with its step or its session; read-only for clients. The events of the run are read from the session step itself (<code>GetSession</code>), so a run is the index entry that finds them.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LlmAgentTeamRun {
+    /// The resource name of the run.
+    /// Format: <pre><code>projects/&lt;project_uuid&gt;/agent/sessions/&lt;session_uuid&gt;/llmagentteamruns/&lt;run_uuid&gt;</code></pre>
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    /// The session the run belongs to.
+    /// Format: <pre><code>projects/&lt;project_uuid&gt;/agent/sessions/&lt;session_uuid&gt;</code></pre>
+    #[prost(string, tag="2")]
+    pub llm_agent_team_run_session_id: ::prost::alloc::string::String,
+    /// The session step of the turn the team answered; a replay of the run starts there. Empty for a run of a turn that
+    /// raised an error before its step was stored (<code>LLM_AGENT_TEAM_RUN_STATUS_FAILED</code>).
+    /// Format: <pre><code>projects/&lt;project_uuid&gt;/agent/sessions/&lt;session_uuid&gt;/sessionsteps/&lt;session_step_uuid&gt;</code></pre>
+    #[prost(string, tag="3")]
+    pub llm_agent_team_run_session_step_id: ::prost::alloc::string::String,
+    /// Resource name of the <code>CcaiService</code> of the team that ran.
+    #[prost(string, tag="4")]
+    pub llm_agent_team_run_ccai_service_name: ::prost::alloc::string::String,
+    /// Display name of that <code>CcaiService</code> when the run was stored. A label only, never an identifier.
+    #[prost(string, tag="5")]
+    pub llm_agent_team_run_ccai_service_display_name: ::prost::alloc::string::String,
+    /// Language code of the turn, e.g. <code>en</code>.
+    #[prost(string, tag="6")]
+    pub llm_agent_team_run_language_code: ::prost::alloc::string::String,
+    /// When the team started on the turn.
+    #[prost(message, optional, tag="7")]
+    pub llm_agent_team_run_start_time: ::core::option::Option<::prost_types::Timestamp>,
+    /// How long the team ran on the turn, in seconds.
+    #[prost(float, tag="8")]
+    pub llm_agent_team_run_duration_in_s: f32,
+    /// Outcome of the run.
+    #[prost(enumeration="LlmAgentTeamRunStatus", tag="9")]
+    pub llm_agent_team_run_status: i32,
+    /// Number of node runs of the team in the turn, nested nodes included.
+    #[prost(int32, tag="10")]
+    pub llm_agent_team_run_node_run_count: i32,
+    /// The text of the turn as the session step stores it, with secrets redacted and cut to a preview length.
+    #[prost(string, tag="11")]
+    pub llm_agent_team_run_user_query_text: ::prost::alloc::string::String,
+    /// SHA-256 (lower-case hex) of the canonical JSON of the team configuration the run was executed with. Two runs
+    /// with the same hash ran the same configuration; <code>GetLlmAgentTeamConfigSnapshot</code> returns it. Empty
+    /// when the configuration could not be hashed.
+    #[prost(string, tag="12")]
+    pub llm_agent_team_run_config_hash: ::prost::alloc::string::String,
+    /// When the run was stored.
+    #[prost(message, optional, tag="13")]
+    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// The user whose turn the team answered.
+    #[prost(string, tag="14")]
+    pub created_by: ::prost::alloc::string::String,
+}
+/// Narrows <code>ListLlmAgentTeamRunsRequest</code> to runs of interest. Every field is optional; an empty field does not narrow the list.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LlmAgentTeamRunFilter {
+    /// Only runs of these <code>CcaiService</code> resource names.
+    #[prost(string, repeated, tag="1")]
+    pub ccai_service_names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Only runs of these sessions, at most 100.
+    /// Format: <pre><code>projects/&lt;project_uuid&gt;/agent/sessions/&lt;session_uuid&gt;</code></pre>
+    #[prost(string, repeated, tag="2")]
+    pub session_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Only runs with one of these outcomes.
+    #[prost(enumeration="LlmAgentTeamRunStatus", repeated, tag="3")]
+    pub statuses: ::prost::alloc::vec::Vec<i32>,
+    /// Only runs started at or after this time.
+    #[prost(message, optional, tag="4")]
+    pub earliest: ::core::option::Option<::prost_types::Timestamp>,
+    /// Only runs started at or before this time.
+    #[prost(message, optional, tag="5")]
+    pub latest: ::core::option::Option<::prost_types::Timestamp>,
+    /// Only runs in one of these language codes.
+    #[prost(string, repeated, tag="6")]
+    pub language_codes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Request to list the runs of the LLM agent teams of an agent.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListLlmAgentTeamRunsRequest {
+    /// Required. The agent whose runs are listed.
+    /// Format: <pre><code>projects/&lt;project_uuid&gt;/agent</code></pre>
+    #[prost(string, tag="1")]
+    pub parent: ::prost::alloc::string::String,
+    /// Optional. Narrows the list.
+    #[prost(message, optional, tag="2")]
+    pub llm_agent_team_run_filter: ::core::option::Option<LlmAgentTeamRunFilter>,
+    /// Optional. The <code>next_page_token</code> of the previous response; empty for the first page.
+    /// Format: <pre><code>current_index-&lt;index of the first run&gt;--page_size-&lt;runs per page&gt;</code></pre>
+    /// e.g. <code>current_index-0--page_size-20</code> is the first page of 20 runs and
+    /// <code>current_index-20--page_size-20</code> the second. The server caps the page size at 100.
+    #[prost(string, tag="3")]
+    pub page_token: ::prost::alloc::string::String,
+    /// Optional. The mask to control which fields of each run get returned.
+    #[prost(message, optional, tag="4")]
+    pub field_mask: ::core::option::Option<::prost_types::FieldMask>,
+}
+/// A page of runs of LLM agent teams, newest first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListLlmAgentTeamRunsResponse {
+    /// The runs of this page.
+    #[prost(message, repeated, tag="1")]
+    pub llm_agent_team_runs: ::prost::alloc::vec::Vec<LlmAgentTeamRun>,
+    /// The page token for the next page; empty when there are no more pages. No total is returned: counting
+    /// every matching run on every page would cost a second query per page.
+    #[prost(string, tag="2")]
+    pub next_page_token: ::prost::alloc::string::String,
+}
+/// Request to get the LLM agent team configuration a run was executed with.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetLlmAgentTeamConfigSnapshotRequest {
+    /// Required. The agent the run belongs to.
+    /// Format: <pre><code>projects/&lt;project_uuid&gt;/agent</code></pre>
+    #[prost(string, tag="1")]
+    pub parent: ::prost::alloc::string::String,
+    /// Required. The <code>llm_agent_team_run_config_hash</code> of the run.
+    #[prost(string, tag="2")]
+    pub config_hash: ::prost::alloc::string::String,
+}
+/// An LLM agent team configuration as it was when a run was executed with it. Stored once per distinct configuration of a project, the first time a team was built from it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LlmAgentTeamConfigSnapshot {
+    /// SHA-256 (lower-case hex) of the canonical JSON of <code>llm_agent_team_config_snapshot_ccai_service_config</code>.
+    #[prost(string, tag="1")]
+    pub llm_agent_team_config_snapshot_config_hash: ::prost::alloc::string::String,
+    /// Resource name of the <code>CcaiService</code> the configuration was first built for.
+    #[prost(string, tag="2")]
+    pub llm_agent_team_config_snapshot_ccai_service_name: ::prost::alloc::string::String,
+    /// The configuration, in the shape of <code>CcaiService.ccai_service_config</code>.
+    #[prost(message, optional, tag="3")]
+    pub llm_agent_team_config_snapshot_ccai_service_config: ::core::option::Option<::prost_types::Struct>,
+    /// When the snapshot was stored.
+    #[prost(message, optional, tag="4")]
+    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
+}
 /// Identifies whether a transcription was produced by an automatic speech-to-text system or by a human annotator.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -14480,6 +14618,44 @@ impl AudioFileResourceType {
             "AUDIO_FILE_RESOURCE_TYPE_T2S" => Some(Self::T2s),
             "AUDIO_FILE_RESOURCE_TYPE_S2T" => Some(Self::S2t),
             "AUDIO_FILE_RESOURCE_TYPE_S2T_AND_T2S" => Some(Self::S2tAndT2s),
+            _ => None,
+        }
+    }
+}
+/// Outcome of one run of an LLM agent team (AI Team), reported by <code>LlmAgentTeamRun</code>.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LlmAgentTeamRunStatus {
+    /// Not set.
+    Unspecified = 0,
+    /// The team answered the turn.
+    Completed = 1,
+    /// A node of the team raised an error and the team handed on no answer, or the turn raised an error after the team
+    /// started. A run of such a turn has no session step.
+    Failed = 2,
+    /// The turn was cancelled or interrupted before the caller heard all of its answer.
+    Stopped = 3,
+}
+impl LlmAgentTeamRunStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "LLM_AGENT_TEAM_RUN_STATUS_UNSPECIFIED",
+            Self::Completed => "LLM_AGENT_TEAM_RUN_STATUS_COMPLETED",
+            Self::Failed => "LLM_AGENT_TEAM_RUN_STATUS_FAILED",
+            Self::Stopped => "LLM_AGENT_TEAM_RUN_STATUS_STOPPED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LLM_AGENT_TEAM_RUN_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "LLM_AGENT_TEAM_RUN_STATUS_COMPLETED" => Some(Self::Completed),
+            "LLM_AGENT_TEAM_RUN_STATUS_FAILED" => Some(Self::Failed),
+            "LLM_AGENT_TEAM_RUN_STATUS_STOPPED" => Some(Self::Stopped),
             _ => None,
         }
     }
